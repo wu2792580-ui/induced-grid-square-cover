@@ -1,4 +1,4 @@
-# 双偏移临界反转猜想
+# 吴明宣双偏移临界反转猜想
 
 [阅读论文（PDF）](paper.pdf) · [在线阅读正文](paper.md) · [实验数据](results.csv) · [复现代码](reproduce.py)
 
