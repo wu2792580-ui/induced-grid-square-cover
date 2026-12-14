@@ -1,0 +1,348 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1.05in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage[mathlines]{lineno}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\Z}{\mathbf Z}
+\hypersetup{pdfauthor={Mingxuan Wu}}
+\title{Exact Counting and Solution-Preserving Compression for Square Boundary Covers of Grid Graphs}
+\author{Mingxuan Wu}
+\date{}
+\begin{document}
+\maketitle
+\linenumbers
+\begin{abstract}
+A square placement is legal if every unit edge of its boundary belongs to a given
+grid graph. A cover is a set of distinct legal placements whose boundary union
+equals the input edge set; overlaps are allowed. We prove a decision dichotomy:
+for side one the problem is polynomial-time solvable, while for every fixed
+integer side at least two it is NP-complete on induced grid graphs. When the
+common side is part of the input, the exact counts for all budgets can be
+computed in time $2^{O(m^{3/4})}\operatorname{poly}(|I|)$, where $m$ is the
+number of listed edges; a single budget $K$ takes
+$2^{O(K)}\operatorname{poly}(|I|)$. We also give a polynomial-time compression
+to an induced grid with at most $16K^2$ unit edges, preserving individual covers
+of every size at most $K$. For a fixed number $t$ of allowed lengths, a
+comparison-preserving construction yields $O_t(K^{t+1})$ unit edges.
+\end{abstract}
+
+\section{Introduction}
+Shiota asked about the complexity of geometric graph covering at CCCG 2025
+\cite{shiota}. Wu and Pan showed NP-completeness for squares of side two
+\cite{wp}. Their reduction constructs a grid graph supported on selected
+boundaries of a staggered tiling. We use that support to transfer the hardness
+to other fixed sizes, and then address algorithmic and preprocessing questions
+for the resulting model. This is an edge-union problem, not a partition into
+edge-disjoint cycles and not a problem of covering a point set. Rectangle
+borders in spreadsheets allow additional operations and varying shapes
+\cite{iwama}; covering points by boundaries of rectangles concerns a different
+incidence relation \cite{kundu}.
+
+Our main preprocessing guarantee is a bijection, not just a yes/no
+equivalence. Long unit paths between consecutive marked coordinates carry
+the same set of legal placements. We compress by preserving these incidence
+classes and the exact permitted side-length comparisons, rather than keeping
+each of their unit subdivisions. A separate residue-order dynamic program
+uses the same axis-aligned structure to count covers without enumerating all
+sets of placements.
+
+\paragraph{Input and notation.}
+The unit grid has vertex set $\Z^2$ and an edge between points at
+Manhattan distance one. Input vertices and edges are listed explicitly,
+coordinates and numerical parameters are binary, and $|I|$ is the input bit
+length. We delete isolated vertices. An induced grid graph contains every
+unit edge between its vertices. Write $m=m_h+m_v$ for the horizontal and
+vertical edge counts after deduplication. A legal placement of side $d>0$
+is determined by its lower-left vertex; checking its four sides is
+polynomial in $|I|$, since $4d>m$ rules out a legal placement on a nonempty
+instance. A cover of size $K$ is an unordered set of $K$ distinct legal
+placements. The empty input edge set has just the empty cover.
+For a finite allowed side set the placement also records its side; sides
+larger than $m/4$ can be discarded. Except where stated otherwise, there is
+one common side. Finite counting algorithms use integer coefficients and do
+not count orders of a cover.
+
+\section{The fixed-side decision dichotomy}
+\begin{theorem}
+For $d=1$, decision is polynomial-time solvable. For every fixed $d\ge2$,
+decision is NP-complete even on induced grid graphs.
+\end{theorem}
+\begin{proof}
+For $d=1$, list all legal cells and inspect the at most two cells that can
+cover each edge. An edge with no legal cell rejects the instance. Select
+every cell that is the unique possible coverer of any edge. The residual
+constraints are exactly edges of a graph on unforced cells, each joining
+the two cells adjacent along an uncovered edge. This graph is bipartite by
+checkerboard parity. The minimum number of extra cells is its minimum vertex
+cover size, given by maximum bipartite matching (K\H{o}nig's theorem).
+Every size from the resulting minimum to the total number of legal cells is
+feasible: adding a legal unselected cell creates no extra edge. This also
+yields an exact counting identity: if $Q$ is the set of all legal cells,
+the number of covers of size $K$ is the number of independent sets of size
+$|Q|-K$ in the unforced residual graph, including isolated unforced cells.
+
+For hardness use the side-two reduction of Wu and Pan \cite{wp}, not an
+arbitrary side-two instance. Its horizontal support is on even rows. In
+the open unit band at height $y$ the vertical support is on columns of
+parity $\lfloor y/2\rfloor\bmod2$. In particular parallel vertical edges in
+the same band never have adjacent source columns. For $d\ge2$ define
+\[
+\phi(2q)=dq,\qquad \phi(2q+1)=dq+1\quad(q\in\Z).
+\]
+Map both coordinates by $\phi$ and replace each mapped source edge by the
+unit path between its endpoints. The map is increasing, gaps of one source
+step expand to $1$ or $d-1$, and $\phi(y)-\phi(x)=d$ precisely when $y-x=2$.
+The output remains induced. For a putative horizontal extra adjacency
+on a row not in the image, the two vertices must lie in parallel vertical
+paths from the same source band. Adjacent image columns force adjacent
+source columns, excluded by the parity restriction. On an image row, a
+vertex with a nonimage column lies inside an expanded horizontal edge.
+A neighbor at distance one along the same row is on this edge unless both
+vertices are image points, in which case their preimages are adjacent and
+the source is induced. The transposed argument handles vertical adjacency,
+using that horizontal source support has no adjacent rows. Thus the
+output edge set is exactly the union of the expanded paths.
+
+Both horizontal sides of a legal target square lie on image rows and
+both vertical sides on image columns, since all target edges have those
+respective supports. Its corners are therefore images of source lattice
+points at distance two in each direction. A whole target side exists
+exactly when its two source edges exist, since distinct open expanded unit
+intervals on a line are disjoint. It follows that legal placements and
+their coverage constraints correspond in both directions. In particular
+distinctness, exact budget and coverage of the whole edge set are preserved.
+For fixed $d$ the explicit expansion has polynomial size. A list of legal
+placements is a polynomial-size verifiable certificate, proving membership
+in NP.
+\end{proof}
+
+\section{Counting: a decomposition and a residue scan}
+\begin{theorem}
+Given a tree decomposition of the input graph of width $w$, the counts for all
+budgets can be computed in time $2^{O(d(w+1))}\operatorname{poly}(|I|)$.
+For the same problem an alternative algorithm runs in time
+$2^{O(\min(m_h,m_v)/d)}\operatorname{poly}(|I|)$, without a decomposition.
+\end{theorem}
+\begin{proof}
+A vertex belongs to at most $4d$ possible boundaries of side $d$.
+Replace each bag by the placements whose boundary meets it. For each
+placement the union of the subtrees of its boundary vertices is connected:
+its boundary is connected and every boundary edge has its two vertices
+together in some original bag. Thus a placement satisfies running
+intersection in the new bags. Each original unit edge has a bag containing
+all placements that can cover it: expand any bag containing its endpoints.
+Assign its Boolean OR constraint to one such bag. Now root the decomposition
+and tabulate bag assignments, rejecting those that fail assigned constraints.
+Combine children by summing over agreeing assignments on intersections;
+each chosen placement contributes one factor $z$ at its highest bag,
+so the coefficient of $z^K$ at the root is the count. The new bags have
+size at most $4d(w+1)$, and the polynomial degrees and bit lengths of counts
+are polynomial in $|I|$. This also supports restrictions forcing individual
+placements in or out; iterated conditional counts give ranking or
+unranking under a fixed lexicographic order.
+
+For the alternative, partition placement anchors by the residue of their
+$x$-coordinate modulo $d$. A vertical edge at column $x$ can only be covered
+by anchors whose columns are $x$ or $x-d$, hence by placements in one
+residue batch. Fixed-residue bottom sides are disjoint in their unit edges:
+on the same row, distinct starts differ by a nonzero multiple of $d$.
+Thus each batch contains at most $m_h/d$ variables.
+
+On each maximal horizontal segment $[a,b]$, the chosen length-$d$ intervals
+must start at $a$ and $b-d$ at the ends, and consecutive selected starts
+must have gap at most $d$. A start is selected if either of its two possible
+incident placements is chosen. Split starts by quotient in the Euclidean
+division by $d$. Within a quotient block gaps are less than $d$. Between
+two consecutive blocks a crossing is possible exactly when a selected
+right-block residue is at most a selected left-block residue. This needs
+three states under increasing residue order: no right hit seen; a right
+hit seen but not yet matched by a left hit; or matched. At equal residues
+process the right hit first, or process both jointly. The forced end starts
+and all of these interface constraints imply that no interior block
+is empty. When the ends lie in a single block there is no interface.
+If any maximal segment has length less than $d$ there is no cover.
+Otherwise the total number of interfaces is $O(m_h/d)$. For each batch
+enumerate its assignments, check its vertical and forced-end constraints,
+and update the global ternary state vector and the count polynomial.
+Check that every interface is matched at the end. Unused residue batches
+need not be listed. Swapping the axes gives the stated minimum.
+\end{proof}
+
+\begin{corollary}
+With $d$ part of the input, all exact counts take
+$2^{O(m^{3/4})}\operatorname{poly}(|I|)$ time. For a single budget $K$ the
+exact count takes $2^{O(K)}\operatorname{poly}(|I|)$ time.
+\end{corollary}
+\begin{proof}
+The underlying grid is planar with at most $2m$ nonisolated vertices.
+Recursive balanced planar separators \cite{lt} give a constructible
+tree decomposition of width $O(\sqrt m)$: along each root-to-leaf path
+the separator sizes sum as a geometric series. Choose the smaller of
+$O(d\sqrt m)$ and $O(m/d)$, intersecting at $d$ of order $m^{1/4}$.
+For budget $K$ reject if $m>4dK$; otherwise the alternative bound is $O(K)$
+in the exponent. Neither statement asserts optimality of the bounds.
+\end{proof}
+
+For unordered covers with repetitions, a support of size $s\ge1$ contributes
+$\binom{K-1}{s-1}$ at total budget $K\ge s$. The above support counts therefore
+also determine the repeated count. This identity does not assert that listing
+answers for all arbitrarily large repeated budgets has polynomial output length.
+
+\section{A solution-preserving induced-grid compression}
+\begin{theorem}
+For an explicit grid graph, a common side $d$ and a budget $K$, one can
+in polynomial time certify that there is no cover of size at most $K$,
+or output an induced unit-grid instance with at most $16K^2$ edges and
+coordinate span $O(K^2)$. There is an explicit size-preserving bijection
+between the covers of the two instances, in each budget at most $K$.
+\end{theorem}
+\begin{proof}
+Mark all heights bearing horizontal edges and all columns bearing vertical
+edges, with mark sets $Y,X$. A cover of size at most $K$ requires
+$|X|,|Y|\le2K$ since each square contributes at most two on each axis.
+The endpoints of every maximal horizontal segment must have their
+columns in $X$: a placement covering the first or last unit edge cannot
+overrun the segment and must have its corresponding vertical side at
+the endpoint. The transposed statement applies to vertical segments.
+Reject if either necessary condition fails. The empty case and $K=0$
+are handled separately.
+
+For each marked coordinate $x$, write $x=dq+r$, $0\le r<d$. Assign the used
+remainders their ranks $r'$ in increasing order, starting at zero. Assign
+used quotients $q'$ in increasing order, replacing each gap between
+successive used quotients by $1$ if it was $1$ and by $2$ otherwise, starting
+at zero. Let $D$ be the larger number of distinct used remainders on
+the two axes. Use the same $D$ on both axes and map $x$ to $2(Dq'+r')$.
+The mapping is strictly increasing on marks. A positive difference equals
+$d$ before mapping precisely when the remainders agree and the quotients
+are consecutive integers, precisely when the difference becomes $2D$.
+Indeed all remainder differences are strictly smaller than a single block.
+Different marked coordinates now have distance at least two.
+
+Map the segment endpoints and expand the resulting segments into unit edges;
+keep only vertices incident to those edges. The reconstructed graph is
+induced. On an unmarked row vertices can only lie on marked columns
+with gaps at least two. On a marked row, between consecutive marked
+columns there is either a complete horizontal segment or no horizontal
+vertex in the open gap; vertices from vertical segments lie only on the
+marked columns and cannot create an edge across that gap. Apply the
+same reasoning on columns. This covers every candidate unit adjacency.
+
+Every corner of a legal placement lies at a pair of marked coordinates
+because its vertical and horizontal incident boundary edges certify those
+marks. Order, full segment presence, and the side-length comparison are
+preserved; therefore the mapping gives a bijection of legal placements.
+For coverage, replace every maximal segment by the occupied intervals
+between successive marks on its varying axis. Each such atomic interval
+has at least one unit edge, and every unit edge in it belongs to exactly
+the same legal placements. These lists of incidences are preserved.
+Consequently coverage and cardinality are preserved both ways.
+
+The new side is $2D\le4K$. If the output contains more than $4K(2D)$
+edges it cannot be covered within budget $K$, so reject that case.
+Otherwise the edge count is at most $16K^2$. The mark sets are bounded
+by the actual input edge count as well as $2K$; even before this final
+test, the explicit reconstructed graph and its coordinates have size
+polynomial in $|I|$, including when $K$ is binary.
+\end{proof}
+
+\section{A fixed number of allowed lengths}
+\begin{theorem}
+For a fixed number $t$ of allowed side lengths, solution-preserving
+induced-grid compression has $O_t(K^{t+1})$ unit edges. If the number of
+lengths is unrestricted, there is instead a solution-preserving
+combinatorial representation with $O(K^2)$ atomic edge constraints and
+$O(K^3)$ candidate placements.
+\end{theorem}
+\begin{proof}
+Apply the mark-count and endpoint tests from the preceding proof.
+Use variables for the coordinates on both axes and for the $t$ lengths.
+Translate each axis to have its first mark at zero. Keep every comparison
+between a positive mark difference on either axis and any allowed length:
+equalities are unchanged, and a strict comparison is a weak comparison
+with integer margin one. Require also successive mark and size gaps at
+least one, and positive lengths. The original integer instance witnesses
+feasibility. Minimize the sum of the nonnegative variables and take an
+optimal rational vertex; a bounded objective sublevel set exists because
+all variables are nonnegative. There are $N\le4K+t$ variables, and the
+input rational linear program has polynomial size.
+
+The coordinate columns in a basis matrix have the directed-incidence
+pattern (each row has at most one $+1$ and one $-1$), hence every square
+minor of those columns has absolute value at most one. This follows by
+expanding along any row with at most one nonzero, or using the zero row
+sum when all rows contain two opposite entries. Expand along the $t$
+length columns; the basis determinant and length numerators in Cramer's
+rule have magnitude at most $N^t$ because the right-hand side entries
+are $0,\pm1$. The coordinate numerators have magnitude at most $N^{t+1}$,
+using one additional replaced column. Multiplying by the absolute
+nonzero determinant and then by two yields integral coordinates and
+lengths, spacings at least two, and maximum length at most $2N^t$.
+The segment argument and exact incidence correspondence still apply.
+Reject when the reconstructed edge count exceeds $4K$ times the largest
+new length. Otherwise there are at most $8K(4K+t)^t$ edges, as claimed
+for fixed $t$. We make no assertion that every kernel must have this size.
+
+For the second claim do not reconstruct unit edges. Each marked row or
+column has at most $2K-1$ atomic intervals. Any legal square is determined
+by its two marked columns and its bottom marked row, so there are
+$O(K^3)$ candidates, each carrying its exact set of occupied atoms.
+This is a combinatorial cover representation, not necessarily an
+induced-grid instance of comparable size. A subset dynamic program on
+the atom universe counts supports in $2^{O(K^2)}\operatorname{poly}(|I|)$
+time by recording present atoms and propagating a cardinality polynomial.
+\end{proof}
+
+\section{Formal verification and reproducibility}
+The accompanying Lean 4.19.0 sources use the standard Lean library.
+\texttt{GridCoverStretch.lean} formalizes the fixed-side geometric
+transfer: inducedness under the explicit staggered support hypotheses,
+the legal-placement correspondence, exact budget equivalence,
+and finite edge enumeration and size bounds.
+\texttt{GridCoverCore.lean} checks the common-side compression distance
+invariant, its numeric edge bound, atomic incidence-to-cover equivalence,
+the forced-cell and residual vertex-cover correspondence, checkerboard
+parity, and the residue-interface scan invariant. These parts are
+kernel-checked without admitted proofs. In particular this statement
+does not claim mechanization of the input-edge support of the prior
+hardness reduction, K\H{o}nig's theorem, the full geometric compression,
+the complete counting algorithms or their running times, or the
+multi-length linear program. Those arguments remain in the text.
+The supplement includes small independent finite comparisons; they
+are not a substitute for the general proofs.
+
+\section{Conclusion}
+The original side-two decision problem sits inside a fixed-side
+dichotomy, while the geometric order of unit-grid edges supports exact
+counting and a cover-preserving kernel. We leave open the tightness
+of the counting bounds and the counting complexity of general
+induced unit-cell instances. Applications using XOR rather than union,
+and rounding and repair results for specific strips, are distinct
+problems and are not claimed here.
+
+\section*{Provenance}
+OpenAI ChatGPT contributed to the mathematical investigation, drafting, and preparation of the Lean and Python verification materials. The reproducibility section distinguishes kernel-checked lemmas from ordinary proofs and finite computational tests.
+
+\begin{thebibliography}{9}
+\bibitem{shiota} T. Shiota, Geometric Graph Covering, Question 4 in
+\emph{Open Problems from CCCG 2025}, 2025.
+\url{https://cccg-wads-2025.eecs.yorku.ca/CCCG_2025_Open_Problems.pdf}.
+\bibitem{wp} M. Wu and Y. Pan, Covering the Edges of an Induced Grid Graph
+with Boundaries of Side-Two Squares, Hexagon preprint 2611.01421v1, 2026.
+\url{https://hexagonmath.org/2611.01421v1}.
+\bibitem{iwama} K. Iwama, E. Miyano, and H. Ono, Drawing Borders Efficiently,
+\emph{Theory of Computing Systems} 44 (2009), 230--244.
+\href{https://doi.org/10.1007/s00224-008-9117-y}{doi:10.1007/s00224-008-9117-y}.
+\bibitem{kundu} M. Kundu, D. Lokshtanov, S. Nandi, S. Saurabh, and K. Singanporia,
+Covering Points with Rectangular Boundaries, ESA 2026, LIPIcs 388,
+153:1--153:17. \href{https://doi.org/10.4230/LIPIcs.ESA.2026.153}{doi:10.4230/LIPIcs.ESA.2026.153}.
+\bibitem{lt} R. J. Lipton and R. E. Tarjan, A Separator Theorem for Planar Graphs,
+\emph{SIAM Journal on Applied Mathematics} 36 (1979), 177--189.
+\href{https://doi.org/10.1137/0136016}{doi:10.1137/0136016}.
+\end{thebibliography}
+\end{document}
